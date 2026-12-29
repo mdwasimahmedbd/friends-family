@@ -33,6 +33,31 @@ jobs:
       - name: Create Android project
         run: flutter create --platforms=android .
 
+      - name: Configure Android SDK versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+
+          s = s.replace(
+              "ndkVersion = flutter.ndkVersion",
+              'ndkVersion = "27.0.12077973"'
+          )
+
+          s = s.replace(
+              "minSdk = flutter.minSdkVersion",
+              "minSdk = 23"
+          )
+
+          assert 'ndkVersion = "27.0.12077973"' in s
+          assert "minSdk = 23" in s
+
+          p.write_text(s)
+          print("Android NDK and minSdk configured successfully.")
+          PY
+
       - name: Get dependencies
         run: flutter pub get
 
