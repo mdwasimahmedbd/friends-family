@@ -29,16 +29,12 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.32.8'
-          channel: stable
           cache: true
 
       - name: Create Android project
         run: flutter create --platforms=android .
 
-      - name: Check Flutter
-        run: flutter doctor -v
-
-      - name: Get packages
+      - name: Get dependencies
         run: flutter pub get
 
       - name: Build release APK
