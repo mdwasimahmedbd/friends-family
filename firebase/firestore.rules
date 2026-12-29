@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Starter deny-by-default rules. Replace with carefully tested,
+    // membership-based rules before enabling production data access.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
