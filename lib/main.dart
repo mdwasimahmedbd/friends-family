@@ -1,29 +1,27 @@
 import 'package:flutter/material.dart';
+import 'screens/app_shell.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const DiagnosticApp());
+  runApp(const FriendsFamilyApp());
 }
 
-class DiagnosticApp extends StatelessWidget {
-  const DiagnosticApp({super.key});
+class FriendsFamilyApp extends StatelessWidget {
+  const FriendsFamilyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    const brand = Color(0xFF6757E8);
+    return MaterialApp(
+      title: "Friend's & Family",
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: Text(
-            'Friends & Family Diagnostic OK',
-            style: TextStyle(
-              fontSize: 22,
-              color: Colors.black,
-            ),
-          ),
-        ),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: brand),
+        scaffoldBackgroundColor: const Color(0xFFF7F7FC),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF7F7FC), elevation: 0),
       ),
+      home: const AppShell(),
     );
   }
 }
