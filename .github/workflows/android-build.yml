@@ -50,7 +50,7 @@ jobs:
               start = next(i for i, line in enumerate(lines) if line.strip() == "plugins {")
               end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "}")
               lines.insert(end, plugin_line)
-              p.write_text("\\n".join(lines) + "\\n")
+              p.write_text("\n".join(lines) + "\n")
 
           add_plugin(
               "android/settings.gradle.kts",
