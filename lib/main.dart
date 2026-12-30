@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'screens/app_shell.dart';
+import 'services/profile_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,9 @@ Future<void> main() async {
     if (auth.currentUser == null) {
       await auth.signInAnonymously();
     }
+
+    // Create the Firestore profile for a new guest.
+    await ProfileService().ensureProfileExists();
   } catch (e) {
     debugPrint('Guest authentication failed: $e');
   }
