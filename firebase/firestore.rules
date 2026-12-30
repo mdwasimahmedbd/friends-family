@@ -1,8 +1,55 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Starter deny-by-default rules. Replace with carefully tested,
-    // membership-based rules before enabling production data access.
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /users/{userId} {
+      // Authenticated users can view profiles.
+      allow read: if signedIn();
+
+      // Each user can create only their own profile.
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.keys().hasAll([
+          'uid', 'username', 'displayName',
+          'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'username', 'displayName',
+          'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 60
+        && request.resource.data.username is string
+        && (request.resource.data.photoUrl == null
+            || request.resource.data.photoUrl is string);
+
+      // Users can update their own profile only.
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'username', 'displayName', 'photoUrl', 'updatedAt'
+          ])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 60
+        && request.resource.data.username is string
+        && (request.resource.data.photoUrl == null
+            || request.resource.data.photoUrl is string);
+
+      allow delete: if false;
+    }
+
+    // All other collections remain denied until their rules are ready.
     match /{document=**} {
       allow read, write: if false;
     }
