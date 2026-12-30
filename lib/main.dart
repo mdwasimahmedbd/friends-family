@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'screens/app_shell.dart';
 
 Future<void> main() async {
@@ -14,6 +15,16 @@ Future<void> main() async {
       storageBucket: 'friends-family-27a35.firebasestorage.app',
     ),
   );
+
+  // Silently create a persistent guest session; no login screen.
+  try {
+    final auth = FirebaseAuth.instance;
+    if (auth.currentUser == null) {
+      await auth.signInAnonymously();
+    }
+  } catch (e) {
+    debugPrint('Guest authentication failed: $e');
+  }
 
   runApp(const FriendsFamilyApp());
 }
