@@ -1,3 +1,4 @@
+
 name: Build Friends Family APK
 
 on:
@@ -40,29 +41,57 @@ jobs:
 
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
-
           s = s.replace(
               "ndkVersion = flutter.ndkVersion",
               'ndkVersion = "27.0.12077973"'
           )
-
           s = s.replace(
               "minSdk = flutter.minSdkVersion",
               "minSdk = 23"
           )
-
           assert 'ndkVersion = "27.0.12077973"' in s
           assert "minSdk = 23" in s
-
           p.write_text(s)
-          print("Android NDK and minSdk configured successfully.")
+          print("Android configuration verified.")
           PY
+
+      - name: Print Android startup diagnostics
+        run: |
+          set -e
+          echo "===== FLUTTER VERSION ====="
+          flutter --version
+          echo "===== JAVA VERSION ====="
+          java -version
+          echo "===== ANDROID MANIFEST ====="
+          cat android/app/src/main/AndroidManifest.xml
+          echo "===== APP GRADLE CONFIG ====="
+          cat android/app/build.gradle.kts
+          echo "===== ANDROID SETTINGS ====="
+          cat android/settings.gradle.kts
+          echo "===== GRADLE PROPERTIES ====="
+          cat android/gradle.properties
 
       - name: Get dependencies
         run: flutter pub get
 
       - name: Build APK
         run: flutter build apk --release
+
+      - name: Inspect release APK
+        run: |
+          set -e
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          echo "===== APK FILE ====="
+          ls -lh "$APK"
+          file "$APK"
+          sha256sum "$APK"
+          echo "===== APK PACKAGE DETAILS ====="
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)"
+          "$AAPT" dump badging "$APK" | head -40
+          echo "===== APK NATIVE LIBRARIES / ABIS ====="
+          unzip -l "$APK" | grep -E 'lib/[^/]+/.*\.so$' || true
+          echo "===== FLUTTER LIBRARIES ====="
+          unzip -l "$APK" | grep -E 'libflutter\.so|libapp\.so' || true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
