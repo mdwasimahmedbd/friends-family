@@ -1,8 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'screens/app_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: const FirebaseOptions(
+      apiKey: 'AIzaSyDxgboFxlapturf2S5apShPUQ4cQKYEzfw',
+      appId: '1:665545594415:android:2a49e25bb9958f282f98da',
+      messagingSenderId: '665545594415',
+      projectId: 'friends-family-27a35',
+      storageBucket: 'friends-family-27a35.firebasestorage.app',
+    ),
+  );
+
   runApp(const FriendsFamilyApp());
 }
 
@@ -19,7 +31,10 @@ class FriendsFamilyApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: brand),
         scaffoldBackgroundColor: const Color(0xFFF7F7FC),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF7F7FC), elevation: 0),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFF7F7FC),
+          elevation: 0,
+        ),
       ),
       home: const AppShell(),
     );
