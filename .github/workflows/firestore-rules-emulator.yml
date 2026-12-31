@@ -1,0 +1,23 @@
+name: Firestore rules emulator tests
+on:
+  push:
+    branches: [feat/private-chat-tools-12]
+    paths:
+      - 'firebase/firestore.rules'
+      - 'firebase-rules-tests/**'
+      - '.github/workflows/firestore-rules-emulator.yml'
+  workflow_dispatch:
+jobs:
+  rules-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install test dependencies
+        working-directory: firebase-rules-tests
+        run: npm install
+      - name: Run Firestore emulator rules tests
+        working-directory: firebase-rules-tests
+        run: npm run test:rules
