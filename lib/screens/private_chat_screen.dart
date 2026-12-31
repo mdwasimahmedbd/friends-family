@@ -92,7 +92,9 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = 'Message could not be sent: $e');
+      if (mounted) {
+        setState(() => _error = 'Message could not be sent: $e');
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
