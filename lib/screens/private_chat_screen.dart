@@ -84,11 +84,13 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
         await _chatService.sendText(chatId: widget.chatId, text: text);
       }
       _messageController.clear();
-      if (mounted) setState(() {
-        _replyId = null;
-        _replyText = null;
-        _replySender = null;
-      });
+      if (mounted) {
+        setState(() {
+          _replyId = null;
+          _replyText = null;
+          _replySender = null;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = 'Message could not be sent: $e');
     } finally {
@@ -423,7 +425,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
             children: counts.entries.map((entry) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.08),
+                color: Colors.black.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text('${entry.key} ${entry.value}', style: const TextStyle(fontSize: 12)),
@@ -492,7 +494,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                       margin: const EdgeInsets.only(bottom: 7),
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: isMine ? Colors.white.withOpacity(0.16) : Colors.black.withOpacity(0.06),
+                        color: isMine ? Colors.white.withValues(alpha: 0.16) : Colors.black.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(8),
                         border: Border(left: BorderSide(
                           color: isMine ? Colors.white70 : const Color(0xFF6757E8),
