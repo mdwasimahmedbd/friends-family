@@ -1,0 +1,32 @@
+name: Validate private chat changes
+
+on:
+  push:
+    branches:
+      - feat/private-chat-tools-12
+    paths:
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/private-chat-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Flutter static analysis (no APK build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.32.8'
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze Dart code
+        run: flutter analyze
