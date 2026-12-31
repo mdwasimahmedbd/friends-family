@@ -4,6 +4,7 @@ class AppUser {
   final String displayName;
   final String? photoUrl;
   final String? homeNote;
+  final bool notificationsEnabled;
 
   const AppUser({
     required this.uid,
@@ -11,6 +12,7 @@ class AppUser {
     required this.displayName,
     this.photoUrl,
     this.homeNote,
+    this.notificationsEnabled = false,
   });
 
   Map<String, dynamic> toMap() => {
@@ -19,6 +21,7 @@ class AppUser {
     'displayName': displayName,
     'photoUrl': photoUrl,
     'homeNote': homeNote,
+    'notificationsEnabled': notificationsEnabled,
   };
 
   factory AppUser.fromMap(Map<String, dynamic> map) => AppUser(
@@ -27,5 +30,6 @@ class AppUser {
     displayName: map['displayName'] as String? ?? 'Friend',
     photoUrl: map['photoUrl'] as String?,
     homeNote: map['homeNote'] as String?,
+    notificationsEnabled: map['notificationsEnabled'] as bool? ?? false,
   );
 }

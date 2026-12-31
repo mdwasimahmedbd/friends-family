@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/app_user.dart';
 import '../services/profile_service.dart';
 import '../widgets/ad_banner.dart';
+import 'notification_settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -164,16 +165,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
           subtitle: const Text('Change your display name'),
           onTap: () => _editDisplayName(displayName),
         ),
-        for (final item in [
-          'Privacy and security',
-          'Notifications',
-          'Settings',
-          'Help and support',
-        ])
-          ListTile(
-            leading: const Icon(Icons.chevron_right),
-            title: Text(item),
-          ),
+        ListTile(
+          leading: const Icon(Icons.chevron_right),
+          title: const Text('Privacy and security'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.notifications_outlined),
+          title: const Text('Notifications'),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const NotificationSettingsScreen(),
+              ),
+            );
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.chevron_right),
+          title: const Text('Settings'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.chevron_right),
+          title: const Text('Help and support'),
+        ),
       ],
     );
   }

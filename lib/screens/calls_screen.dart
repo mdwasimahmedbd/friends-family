@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services/call_service.dart';
-import 'call_screen.dart';
 
 class CallsScreen extends StatelessWidget {
   const CallsScreen({super.key});
@@ -13,6 +12,7 @@ class CallsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final callService = CallService();
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
 
     return Scaffold(
       appBar: AppBar(
@@ -21,78 +21,8 @@ class CallsScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: Column(
-        children: [
-          StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
-            stream: callService.watchIncomingCalls(),
-            builder: (context, snapshot) {
-              final incoming = snapshot.data ?? [];
-              if (incoming.isEmpty) return const SizedBox.shrink();
-
-              return Column(
-                children: incoming.map((call) {
-                  final data = call.data();
-                  final callerId = data['callerId']?.toString() ?? 'Unknown';
-                  final isVideo = data['type'] == 'video';
-
-                  return Card(
-                    margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.call_received, color: _purple),
-                      ),
-                      title: const Text(
-                        'Incoming call',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        '${isVideo ? 'Video' : 'Audio'} call • $callerId',
-                      ),
-                      trailing: Wrap(
-                        spacing: 4,
-                        children: [
-                          IconButton(
-                            tooltip: 'Reject',
-                            onPressed: () async {
-                              try {
-                                await callService.rejectCall(call.id);
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Reject failed: $e')),
-                                  );
-                                }
-                              }
-                            },
-                            icon: const Icon(Icons.call_end, color: Colors.red),
-                          ),
-                          IconButton(
-                            tooltip: 'Accept',
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => CallScreen(
-                                    peerId: callerId,
-                                    peerName: callerId,
-                                    type: isVideo ? 'video' : 'audio',
-                                    incomingCallId: call.id,
-                                  ),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.call, color: Colors.green),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
-          Expanded(
-            child: StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
+      body: StreamBuilder<
+          List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
         stream: callService.watchCallHistory(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -148,9 +78,7 @@ class CallsScreen extends StatelessWidget {
             ),
             itemBuilder: (context, index) {
               final data = calls[index].data();
-              final uid = FirebaseAuth.instance.currentUser?.uid;
-
-              final isOutgoing = data['callerId'] == uid;
+              final isOutgoing = data['callerId'] == currentUid;
               final isVideo = data['type'] == 'video';
               final status = data['status']?.toString() ?? 'unknown';
 
@@ -176,48 +104,69 @@ class CallsScreen extends StatelessWidget {
                 _ => Colors.black54,
               };
 
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: _purple.withValues(alpha: 0.12),
-                  child: Icon(
-                    isVideo ? Icons.videocam_outlined : Icons.call_outlined,
-                    color: _purple,
-                  ),
-                ),
-                title: Text(
-                  otherUid.isEmpty
-                      ? 'Unknown user'
-                      : '${otherUid.substring(0, otherUid.length > 12 ? 12 : otherUid.length)}${otherUid.length > 12 ? '…' : ''}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Row(
-                  children: [
-                    Icon(
-                      isOutgoing ? Icons.call_made : Icons.call_received,
-                      size: 15,
-                      color: statusColor,
+              return FutureBuilder<
+                  DocumentSnapshot<Map<String, dynamic>>>(
+                future: FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(otherUid)
+                    .get(),
+                builder: (context, profileSnapshot) {
+                  final profile = profileSnapshot.data?.data();
+                  final displayName =
+                      profile?['displayName']?.toString().trim() ?? '';
+                  final name = displayName.isEmpty
+                      ? 'Friend'
+                      : displayName;
+
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: _purple.withValues(alpha: 0.12),
+                      child: Icon(
+                        isVideo
+                            ? Icons.videocam_outlined
+                            : Icons.call_outlined,
+                        color: _purple,
+                      ),
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      '$statusText${date == null ? '' : ' • ${date.day}/${date.month}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}'}',
-                      style: TextStyle(color: statusColor, fontSize: 12),
+                    title: Text(
+                      name,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                  ],
-                ),
-                trailing: Text(
-                  isVideo ? 'Video' : 'Audio',
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                  ),
-                ),
+                    subtitle: Row(
+                      children: [
+                        Icon(
+                          isOutgoing
+                              ? Icons.call_made
+                              : Icons.call_received,
+                          size: 15,
+                          color: statusColor,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            '$statusText${date == null ? '' : ' • ${date.day}/${date.month}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}'}',
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 12,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    trailing: Text(
+                      isVideo ? 'Video' : 'Audio',
+                      style: const TextStyle(
+                        color: Colors.black54,
+                        fontSize: 12,
+                      ),
+                    ),
+                  );
+                },
               );
             },
           );
         },
-          ),
-          ),
-        ],
       ),
     );
   }

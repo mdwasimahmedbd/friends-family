@@ -26,6 +26,7 @@ class ProfileService {
         'uid': _uid,
         'username': '',
         'displayName': 'Friend',
+        'notificationsEnabled': false,
         'photoUrl': null,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
@@ -38,6 +39,13 @@ class ProfileService {
       if (!snapshot.exists) return null;
       return AppUser.fromMap(snapshot.data()!);
     });
+  }
+
+  Future<void> setNotificationsEnabled(bool enabled) async {
+    await _profileRef.set({
+      'notificationsEnabled': enabled,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   Future<void> updateHomeNote(String note) async {

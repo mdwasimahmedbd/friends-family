@@ -304,7 +304,16 @@ class _ChatsScreenState extends State<ChatsScreen> {
                     );
                   }
 
-                  final chats = snapshot.data?.docs ?? [];
+                  final chats = [...(snapshot.data?.docs ?? [])];
+                  chats.sort((a, b) {
+                    final aTime = (a.data()['updatedAt'] as Timestamp?)
+                            ?.millisecondsSinceEpoch ??
+                        0;
+                    final bTime = (b.data()['updatedAt'] as Timestamp?)
+                            ?.millisecondsSinceEpoch ??
+                        0;
+                    return bTime.compareTo(aTime);
+                  });
 
                   if (chats.isEmpty) {
                     return Center(

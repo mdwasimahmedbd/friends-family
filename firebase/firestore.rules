@@ -42,16 +42,17 @@ service cloud.firestore {
         && request.resource.data.uid == userId
         && request.resource.data.keys().hasAll([
           'uid', 'username', 'displayName',
-          'photoUrl', 'createdAt', 'updatedAt'
+          'photoUrl', 'createdAt', 'updatedAt', 'notificationsEnabled'
         ])
         && request.resource.data.keys().hasOnly([
           'uid', 'username', 'displayName',
-          'photoUrl', 'createdAt', 'updatedAt'
+          'photoUrl', 'createdAt', 'updatedAt', 'notificationsEnabled'
         ])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 60
         && request.resource.data.username is string
+        && request.resource.data.notificationsEnabled == false
         && (request.resource.data.photoUrl == null
             || request.resource.data.photoUrl is string);
 
@@ -62,12 +63,14 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly([
             'username', 'displayName', 'photoUrl',
-            'homeNote', 'updatedAt'
+            'homeNote', 'notificationsEnabled', 'updatedAt'
           ])
         && (!request.resource.data.keys().hasAny(['homeNote'])
             || (request.resource.data.homeNote is string
                 && request.resource.data.homeNote.size() > 0
                 && request.resource.data.homeNote.size() <= 200))
+        && (!request.resource.data.keys().hasAny(['notificationsEnabled'])
+            || request.resource.data.notificationsEnabled is bool)
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 60
@@ -76,6 +79,11 @@ service cloud.firestore {
             || request.resource.data.photoUrl is string);
 
       allow delete: if false;
+
+      match /deviceTokens/{tokenId} {
+        allow read, create, update, delete:
+          if signedIn() && request.auth.uid == userId;
+      }
     }
 
     match /chats/{chatId} {

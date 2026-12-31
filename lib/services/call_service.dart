@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'notification_service.dart';
 
 class CallService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -163,6 +164,8 @@ class CallService {
 
       _watchCallDocument(reference.id);
       _listenForRemoteCandidates(reference.id, 'calleeCandidates');
+
+      await NotificationService.instance.notifyCall(reference.id);
 
       return reference.id;
     } catch (error) {

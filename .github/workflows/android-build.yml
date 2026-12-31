@@ -197,23 +197,32 @@ jobs:
         run: |
           python3 - <<'PYTHON'
           from pathlib import Path
+          import re
 
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
+
           entries = [
               '    <uses-feature android:name="android.hardware.camera" android:required="false" />',
               '    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />',
               '    <uses-permission android:name="android.permission.CAMERA" />',
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
               '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
               '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
               '    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />',
               '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
           ]
-          missing = [e for e in entries if e.split('android:name="')[1].split('"')[0] not in s]
+
+          missing = [
+              entry for entry in entries
+              if entry.split('android:name="')[1].split('"')[0] not in s
+          ]
+
+          match = re.search(r"<application\b[^>]*>", s)
+          assert match, "Manifest application tag not found"
+
           if missing:
-              marker = "    <application"
-              assert s.count(marker) == 1, "Manifest application tag not found exactly once"
-              s = s.replace(marker, "\n".join(missing) + "\n" + marker, 1)
+              s = s[:match.start()] + "\n".join(missing) + "\n" + s[match.start():]
 
           app_id = (
               '        <meta-data '
@@ -221,13 +230,30 @@ jobs:
               'android:value="ca-app-pub-3685569135745171~2185195966" />'
           )
           if "com.google.android.gms.ads.APPLICATION_ID" not in s:
-              marker = "    <application"
-              assert s.count(marker) == 1, "Manifest application tag not found exactly once"
-              start = s.index(">", s.index(marker)) + 1
-              s = s[:start] + "\n" + app_id + s[start:]
+              match = re.search(r"<application\b[^>]*>", s)
+              s = s[:match.end()] + "\n" + app_id + s[match.end():]
+
+          auto_init = (
+              '        <meta-data '
+              'android:name="firebase_messaging_auto_init_enabled" '
+              'android:value="false" />'
+          )
+          if "firebase_messaging_auto_init_enabled" not in s:
+              match = re.search(r"<application\b[^>]*>", s)
+              assert match, "Manifest application tag not found"
+              s = s[:match.end()] + "\n" + auto_init + s[match.end():]
+
+          channel = (
+              '        <meta-data '
+              'android:name="com.google.firebase.messaging.default_notification_channel_id" '
+              'android:value="friends_family_notifications" />'
+          )
+          if "com.google.firebase.messaging.default_notification_channel_id" not in s:
+              match = re.search(r"<application\b[^>]*>", s)
+              s = s[:match.end()] + "\n" + channel + s[match.end():]
 
           p.write_text(s)
-          print(p.read_text())
+          print("Android notification configuration ready.")
           PYTHON
 
       - name: Configure Firebase Android plugin
@@ -281,8 +307,39 @@ jobs:
           assert 'ndkVersion = "27.0.12077973"' in s
           assert "compileSdk = 36" in s
           assert "minSdk = 23" in s
+
+          if "isCoreLibraryDesugaringEnabled = true" not in s:
+              marker = "compileOptions {"
+              assert marker in s, "compileOptions block not found"
+              s = s.replace(
+                  marker,
+                  marker + "\n        isCoreLibraryDesugaringEnabled = true",
+                  1
+              )
+
+          dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+          if dependency not in s:
+              if "dependencies {" in s:
+                  start = s.index("dependencies {")
+                  depth = 0
+                  end = None
+                  for i in range(start, len(s)):
+                      if s[i] == "{":
+                          depth += 1
+                      elif s[i] == "}":
+                          depth -= 1
+                          if depth == 0:
+                              end = i
+                              break
+                  assert end is not None, "Invalid dependencies block"
+                  s = s[:end] + "    " + dependency + "\n" + s[end:]
+              else:
+                  s += "\ndependencies {\n    " + dependency + "\n}\n"
+
+          assert "isCoreLibraryDesugaringEnabled = true" in s
+          assert dependency in s
           p.write_text(s)
-          print("Android configuration verified.")
+          print("Android SDK and core library desugaring configured.")
           PY
 
       - name: Print Android startup diagnostics
@@ -305,7 +362,7 @@ jobs:
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=NOTIFICATION_WORKER_URL=${{ vars.NOTIFICATION_WORKER_URL }}
 
       - name: Inspect release APK
         run: |
