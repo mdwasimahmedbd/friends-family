@@ -247,9 +247,16 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   }
 
   Future<void> _forwardSelected() async {
-    final ids = _selected.toList();
+    if (_selected.isEmpty) return;
+    // Use the chat's chronological order rather than selection tap order.
+    final snapshot = await _chatService.messages(widget.chatId).first;
+    final ids = snapshot.docs
+        .where((doc) => _selected.contains(doc.id))
+        .map((doc) => doc.id)
+        .toList()
+        .reversed
+        .toList();
     if (ids.isEmpty) return;
-    // Select one destination, then forward each selected text message in order.
     final targetId = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
