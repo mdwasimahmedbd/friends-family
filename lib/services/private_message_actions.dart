@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'notification_service.dart';
+
 /// Firestore-backed actions for text messages in private and group chats.
 /// Voice/audio recording is intentionally not part of this service.
 class PrivateMessageActions {
@@ -172,6 +174,10 @@ class PrivateMessageActions {
         'updatedAt': now,
       });
     });
+    await NotificationService.instance.notifyMessage(
+      chatId: targetChatId,
+      messageId: ref.id,
+    );
     return ref.id;
   }
 
@@ -213,5 +219,9 @@ class PrivateMessageActions {
         'updatedAt': now,
       });
     });
+    await NotificationService.instance.notifyMessage(
+      chatId: chatId,
+      messageId: messageRef.id,
+    );
   }
 }
