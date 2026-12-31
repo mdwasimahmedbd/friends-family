@@ -423,7 +423,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
             children: counts.entries.map((entry) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.08),
+                color: Colors.black.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text('${entry.key} ${entry.value}', style: const TextStyle(fontSize: 12)),
@@ -492,7 +492,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                       margin: const EdgeInsets.only(bottom: 7),
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: isMine ? Colors.white.withValues(alpha: 0.16) : Colors.black.withValues(alpha: 0.06),
+                        color: isMine ? Colors.white.withOpacity(0.16) : Colors.black.withOpacity(0.06),
                         borderRadius: BorderRadius.circular(8),
                         border: Border(left: BorderSide(
                           color: isMine ? Colors.white70 : const Color(0xFF6757E8),
