@@ -11,7 +11,7 @@ const now = Timestamp.fromMillis(1700000000000);
 before(async () => {
   env = await initializeTestEnvironment({
     projectId,
-    firestore: { rules: fs.readFileSync('firebase/firestore.rules', 'utf8') },
+    firestore: { rules: fs.readFileSync('../firebase/firestore.rules', 'utf8') },
   });
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
