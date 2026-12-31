@@ -360,9 +360,11 @@ service cloud.firestore {
             // Any chat member may pin or unpin a message.
             (request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly(['pinnedAt', 'pinnedBy'])
-              && (request.resource.data.get('pinnedAt', null) == null
-                  || (request.resource.data.pinnedAt is timestamp
-                      && request.resource.data.pinnedBy == request.auth.uid)))
+              && (
+                (request.resource.data.get('pinnedAt', null) == null
+                  && !request.resource.data.keys().hasAny(['pinnedBy']))
+                || (request.resource.data.pinnedAt is timestamp
+                    && request.resource.data.pinnedBy == request.auth.uid)))
             ||
             // A member may hide a message only for their own account.
             (request.resource.data.diff(resource.data).affectedKeys()
