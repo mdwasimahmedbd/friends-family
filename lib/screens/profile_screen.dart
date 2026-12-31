@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/app_user.dart';
 import '../services/profile_service.dart';
-import '../widgets/ad_placeholder.dart';
+import '../widgets/ad_banner.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -107,7 +109,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const AdPlaceholder('Profile banner ad placement'),
+        Card(
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Your Unique ID',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SelectableText(
+                        FirebaseAuth.instance.currentUser?.uid ?? 'Unavailable',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Copy ID',
+                      icon: const Icon(
+                        Icons.copy,
+                        color: Color(0xFF6757E8),
+                      ),
+                      onPressed: () async {
+                        final uid = FirebaseAuth.instance.currentUser?.uid;
+                        if (uid == null) return;
+                        await Clipboard.setData(ClipboardData(text: uid));
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Unique ID copied'),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                const Text(
+                  'Share this ID so others can find you.',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const AdBanner(),
         ListTile(
           leading: const Icon(Icons.edit_outlined),
           title: const Text('Edit profile'),

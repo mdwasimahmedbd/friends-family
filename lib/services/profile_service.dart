@@ -40,6 +40,22 @@ class ProfileService {
     });
   }
 
+  Future<void> updateHomeNote(String note) async {
+    final cleanNote = note.trim();
+
+    if (cleanNote.isEmpty) {
+      throw ArgumentError('Home note cannot be empty.');
+    }
+    if (cleanNote.length > 200) {
+      throw ArgumentError('Home note cannot exceed 200 characters.');
+    }
+
+    await _profileRef.update({
+      'homeNote': cleanNote,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
   Future<void> updateProfile({
     required String displayName,
     String? username,
