@@ -1,6 +1,6 @@
 const { before, after, test } = require('node:test');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, updateDoc, Timestamp } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, Timestamp } = require('firebase/firestore');
 const fs = require('node:fs');
 
 let env;
@@ -30,10 +30,10 @@ before(async () => {
 after(async () => { await env.cleanup(); });
 
 test('chat members can read; outsiders cannot', async () => {
-  await assertSucceeds(env.authenticatedContext('user-b').firestore()
-    .get(doc(env.authenticatedContext('user-b').firestore(), 'chats', chatId, 'messages', messageId)));
+  const member = env.authenticatedContext('user-b').firestore();
+  await assertSucceeds(getDoc(doc(member, 'chats', chatId, 'messages', messageId)));
   const outsider = env.authenticatedContext('user-c').firestore();
-  await assertFails(outsider.get(doc(outsider, 'chats', chatId, 'messages', messageId)));
+  await assertFails(getDoc(doc(outsider, 'chats', chatId, 'messages', messageId)));
 });
 
 test('sender can edit own message; recipient cannot edit it', async () => {
