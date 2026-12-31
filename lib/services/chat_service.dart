@@ -392,6 +392,8 @@ class ChatService {
         'type': 'text',
         'text': clean,
         'createdAt': now,
+        'deliveredTo': [currentUid],
+        'readBy': [currentUid],
       });
 
       transaction.update(chatRef, {
