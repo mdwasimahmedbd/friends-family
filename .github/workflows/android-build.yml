@@ -44,84 +44,84 @@ jobs:
 
           (package_path / "MainActivity.kt").write_text("""package com.example.friends_family
 
-import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
 
-class MainActivity : FlutterActivity() {
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        super.configureFlutterEngine(flutterEngine)
-        GoogleMobileAdsPlugin.registerNativeAdFactory(
-            flutterEngine,
-            "chatList",
-            ChatListNativeAdFactory(this)
-        )
-    }
+          class MainActivity : FlutterActivity() {
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  GoogleMobileAdsPlugin.registerNativeAdFactory(
+                      flutterEngine,
+                      "chatList",
+                      ChatListNativeAdFactory(this)
+                  )
+              }
 
-    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        GoogleMobileAdsPlugin.unregisterNativeAdFactory(flutterEngine, "chatList")
-        super.cleanUpFlutterEngine(flutterEngine)
-    }
-}
-""")
+              override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+                  GoogleMobileAdsPlugin.unregisterNativeAdFactory(flutterEngine, "chatList")
+                  super.cleanUpFlutterEngine(flutterEngine)
+              }
+          }
+          """)
 
           (package_path / "ChatListNativeAdFactory.kt").write_text("""package com.example.friends_family
 
-import android.content.Context
-import android.view.LayoutInflater
-import android.view.View
-import android.widget.ImageView
-import android.widget.TextView
-import com.google.android.gms.ads.nativead.NativeAd
-import com.google.android.gms.ads.nativead.NativeAdView
-import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
+          import android.content.Context
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.widget.ImageView
+          import android.widget.TextView
+          import com.google.android.gms.ads.nativead.NativeAd
+          import com.google.android.gms.ads.nativead.NativeAdView
+          import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
 
-class ChatListNativeAdFactory(
-    private val context: Context
-) : GoogleMobileAdsPlugin.NativeAdFactory {
+          class ChatListNativeAdFactory(
+              private val context: Context
+          ) : GoogleMobileAdsPlugin.NativeAdFactory {
 
-    override fun createNativeAd(
-        nativeAd: NativeAd,
-        customOptions: MutableMap<String, Any>?
-    ): NativeAdView {
-        val adView = LayoutInflater.from(context).inflate(
-            R.layout.chat_list_native_ad,
-            null
-        ) as NativeAdView
+              override fun createNativeAd(
+                  nativeAd: NativeAd,
+                  customOptions: MutableMap<String, Any>?
+              ): NativeAdView {
+                  val adView = LayoutInflater.from(context).inflate(
+                      R.layout.chat_list_native_ad,
+                      null
+                  ) as NativeAdView
 
-        val headline = adView.findViewById<TextView>(R.id.ad_headline)
-        val body = adView.findViewById<TextView>(R.id.ad_body)
-        val callToAction = adView.findViewById<TextView>(R.id.ad_call_to_action)
-        val advertiser = adView.findViewById<TextView>(R.id.ad_advertiser)
-        val icon = adView.findViewById<ImageView>(R.id.ad_icon)
+                  val headline = adView.findViewById<TextView>(R.id.ad_headline)
+                  val body = adView.findViewById<TextView>(R.id.ad_body)
+                  val callToAction = adView.findViewById<TextView>(R.id.ad_call_to_action)
+                  val advertiser = adView.findViewById<TextView>(R.id.ad_advertiser)
+                  val icon = adView.findViewById<ImageView>(R.id.ad_icon)
 
-        headline.text = nativeAd.headline
-        adView.headlineView = headline
+                  headline.text = nativeAd.headline
+                  adView.headlineView = headline
 
-        body.text = nativeAd.body.orEmpty()
-        body.visibility = if (nativeAd.body.isNullOrEmpty()) View.GONE else View.VISIBLE
-        adView.bodyView = body
+                  body.text = nativeAd.body.orEmpty()
+                  body.visibility = if (nativeAd.body.isNullOrEmpty()) View.GONE else View.VISIBLE
+                  adView.bodyView = body
 
-        callToAction.text = nativeAd.callToAction.orEmpty()
-        callToAction.visibility =
-            if (nativeAd.callToAction.isNullOrEmpty()) View.GONE else View.VISIBLE
-        adView.callToActionView = callToAction
+                  callToAction.text = nativeAd.callToAction.orEmpty()
+                  callToAction.visibility =
+                      if (nativeAd.callToAction.isNullOrEmpty()) View.GONE else View.VISIBLE
+                  adView.callToActionView = callToAction
 
-        advertiser.text = nativeAd.advertiser.orEmpty()
-        advertiser.visibility =
-            if (nativeAd.advertiser.isNullOrEmpty()) View.GONE else View.VISIBLE
-        adView.advertiserView = advertiser
+                  advertiser.text = nativeAd.advertiser.orEmpty()
+                  advertiser.visibility =
+                      if (nativeAd.advertiser.isNullOrEmpty()) View.GONE else View.VISIBLE
+                  adView.advertiserView = advertiser
 
-        val iconDrawable = nativeAd.icon?.drawable
-        icon.setImageDrawable(iconDrawable)
-        icon.visibility = if (iconDrawable == null) View.GONE else View.VISIBLE
-        adView.iconView = icon
+                  val iconDrawable = nativeAd.icon?.drawable
+                  icon.setImageDrawable(iconDrawable)
+                  icon.visibility = if (iconDrawable == null) View.GONE else View.VISIBLE
+                  adView.iconView = icon
 
-        adView.setNativeAd(nativeAd)
-        return adView
-    }
-}
-""")
+                  adView.setNativeAd(nativeAd)
+                  return adView
+              }
+          }
+          """)
 
           layout = Path("android/app/src/main/res/layout")
           layout.mkdir(parents=True, exist_ok=True)
