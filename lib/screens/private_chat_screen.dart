@@ -28,6 +28,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final Map<String, GlobalKey> _messageKeys = {};
   final Set<String> _selected = {};
+  final Set<String> _readInFlight = {};
   bool _sending = false;
   String? _error;
   String? _replyId;
@@ -62,6 +63,15 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     if (day == today) return 'Today';
     if (day == today.subtract(const Duration(days: 1))) return 'Yesterday';
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  void _markIncomingMessageRead(String messageId) {
+    if (!_readInFlight.add(messageId)) return;
+    _actions
+        .markRead(chatId: widget.chatId, messageId: messageId)
+        .catchError((_) {
+          _readInFlight.remove(messageId);
+        });
   }
 
   Future<void> _sendMessage() async {
@@ -665,8 +675,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                   if (doc.data()['senderId'] != _chatService.currentUid &&
                       !List<String>.from(doc.data()['readBy'] ?? const [])
                           .contains(_chatService.currentUid)) {
-                    _actions.markRead(chatId: widget.chatId, messageId: doc.id)
-                        .catchError((_) {});
+                    _markIncomingMessageRead(doc.id);
                   }
                 }
 
