@@ -324,6 +324,7 @@ class CallService {
         if (!_receivedCandidates.add(candidateId)) continue;
 
         final data = change.doc.data();
+        if (data == null) continue;
         final candidateText = data['candidate'];
 
         if (candidateText is! String) continue;
@@ -402,7 +403,7 @@ class CallService {
         });
   }
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> watchCall(String id) {
+  Stream<DocumentSnapshot<Map<String, dynamic>>> watchCall(String id) {
     return _callRef(id).snapshots();
   }
 

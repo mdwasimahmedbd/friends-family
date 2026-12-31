@@ -216,6 +216,7 @@ class CallsScreen extends StatelessWidget {
           );
         },
           ),
+          ),
         ],
       ),
     );

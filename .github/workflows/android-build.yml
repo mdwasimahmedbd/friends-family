@@ -267,6 +267,10 @@ jobs:
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
           s = s.replace(
+              "compileSdk = flutter.compileSdkVersion",
+              "compileSdk = 36"
+          )
+          s = s.replace(
               "ndkVersion = flutter.ndkVersion",
               'ndkVersion = "27.0.12077973"'
           )
@@ -275,6 +279,7 @@ jobs:
               "minSdk = 23"
           )
           assert 'ndkVersion = "27.0.12077973"' in s
+          assert "compileSdk = 36" in s
           assert "minSdk = 23" in s
           p.write_text(s)
           print("Android configuration verified.")
