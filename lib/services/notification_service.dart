@@ -74,7 +74,7 @@ class NotificationService {
     );
 
     await _local.initialize(
-      settings,
+      settings: settings,
       onDidReceiveNotificationResponse: (response) {
         final payload = response.payload;
         if (payload == null || payload.isEmpty) return;
@@ -332,10 +332,10 @@ class NotificationService {
     );
 
     await _local.show(
-      message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch,
-      notification.title,
-      notification.body,
-      details,
+      id: message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch,
+      title: notification.title,
+      body: notification.body,
+      notificationDetails: details,
       payload: jsonEncode(message.data),
     );
   }
