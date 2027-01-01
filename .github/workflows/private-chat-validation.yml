@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/private-chat-tools-12
+      - rebuild/android-complete-2027
     paths:
       - 'lib/**'
       - 'firebase/**'
