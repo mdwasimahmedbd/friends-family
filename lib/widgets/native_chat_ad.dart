@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../services/ad_service.dart';
@@ -24,6 +25,7 @@ class _NativeChatAdState extends State<NativeChatAd> {
       request: const AdRequest(),
       listener: NativeAdListener(
         onAdLoaded: (ad) {
+          debugPrint('Native chat ad loaded successfully.');
           if (!mounted) {
             ad.dispose();
             return;
@@ -31,6 +33,7 @@ class _NativeChatAdState extends State<NativeChatAd> {
           setState(() => _loaded = true);
         },
         onAdFailedToLoad: (ad, error) {
+          debugPrint('Native chat ad failed: code=${error.code}, domain=${error.domain}, message=${error.message}');
           ad.dispose();
           if (mounted) setState(() => _ad = null);
         },
