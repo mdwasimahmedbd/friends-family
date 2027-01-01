@@ -1,4 +1,5 @@
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:flutter/foundation.dart';
 
 class AdService {
   AdService._();
@@ -27,10 +28,12 @@ class AdService {
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
+          debugPrint('Interstitial ad loaded successfully.');
           _loading = false;
           _interstitialAd = ad;
         },
         onAdFailedToLoad: (error) {
+          debugPrint('Interstitial ad failed: code=${error.code}, domain=${error.domain}, message=${error.message}');
           _loading = false;
           _interstitialAd = null;
         },
