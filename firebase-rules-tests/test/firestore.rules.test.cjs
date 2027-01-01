@@ -1,6 +1,6 @@
 const { before, after, test } = require('node:test');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, Timestamp } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, Timestamp, serverTimestamp } = require('firebase/firestore');
 const fs = require('node:fs');
 
 let env;
@@ -98,15 +98,15 @@ test('sendText transaction is allowed for private and group chats', async () => 
         senderId: 'user-a',
         type: 'text',
         text: 'transaction test',
-        createdAt: now,
+        createdAt: serverTimestamp(),
         deliveredTo: ['user-a'],
         readBy: ['user-a'],
       });
       transaction.update(parent, {
         lastMessage: 'transaction test',
-        lastMessageAt: now,
+        lastMessageAt: serverTimestamp(),
         lastSenderId: 'user-a',
-        updatedAt: now,
+        updatedAt: serverTimestamp(),
       });
     });
   }
