@@ -1,7 +1,7 @@
 name: Firestore rules emulator tests
 on:
   push:
-    branches: [feat/private-chat-tools-12]
+    branches: [feat/private-chat-tools-12, rebuild/android-complete-2027]
     paths:
       - 'firebase/firestore.rules'
       - 'firebase-rules-tests/**'
