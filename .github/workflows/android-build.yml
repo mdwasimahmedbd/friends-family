@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feat/private-chat-tools-12
+      - main
 
 permissions:
   contents: read
