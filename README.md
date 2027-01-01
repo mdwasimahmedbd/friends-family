@@ -1,72 +1,44 @@
-# Friend's & Family
+# Friend's & Family (Android)
 
-Flutter starter project for an Android + iOS social communication app inspired by Telegram, Messenger and Instagram.
+Flutter-based social communication app for Android.
 
-## Product decisions
-- No News Feed.
-- Main areas: Home, Chats, Stories, Calls, Profile.
-- No phone OTP in the initial onboarding plan.
-- Guest account is scaffolded through Firebase Anonymous Authentication.
-- Ads are planned in exactly six places:
-  1. Home banner
-  2. Native ad between chat-list rows
-  3. Sponsored story placement
-  4. Profile banner
-  5. Interstitial after audio call ends
-  6. Interstitial after video call ends
-- No ads during active audio/video calls or inside private/group message content.
+## Product scope
+- Opens directly to Home using Firebase Anonymous Authentication; no login, phone OTP or password screen.
+- Home, Private Chat, Group Chat, Audio/Video Calls, Profile and notification settings.
+- Permanent Firebase Authentication UID as the public, immutable app ID. Search by exact UID or display name.
+- Private/group text messaging with message actions and delivery/read state.
+- Audio/video calling through WebRTC and Firestore signaling.
+- AdMob placements: Home banner, Chat List native ad, Profile banner, and post-call interstitials.
+- No news feed, Stories, photo upload, voice-message recording, iOS build or cloud file-storage feature.
 
-## Requirements
-- Flutter SDK (current stable)
-- Android Studio / Android SDK for Android builds
-- macOS + Xcode for iOS builds
-- Firebase project for backend services
+## Firebase
+Project: `friends-family-27a35`
 
-## Run locally
+Enable Firebase Anonymous Authentication and Firestore. Deploy the reviewed rules in `firebase/firestore.rules`:
+
 ```bash
-flutter doctor
-flutter pub get
-flutter run
+firebase deploy --only firestore:rules --project friends-family-27a35
 ```
 
-## Firebase setup
-1. Create a Firebase project.
-2. Add Android and iOS apps in Firebase Console.
-3. Enable Anonymous Authentication (if using guest mode).
-4. Create Firestore and Storage.
-5. Install FlutterFire CLI in a supported development environment:
-   ```bash
-   dart pub global activate flutterfire_cli
-   flutterfire configure
-   ```
-6. Use the generated `firebase_options.dart` and initialize Firebase with
-   `DefaultFirebaseOptions.currentPlatform` in `lib/services/firebase_bootstrap.dart`.
-7. Replace deny-by-default rules only after writing and testing secure rules.
-8. Do not commit private service credentials or signing keys.
+Do not use open Firestore rules. The app expects authenticated users and membership-checked chat access.
 
-## AdMob setup
-- Register Android/iOS app IDs in AdMob.
-- Add platform-specific AdMob app IDs to AndroidManifest.xml and Info.plist.
-- Use Google test ad unit IDs during development.
-- Implement consent/privacy messaging where required.
-- Only show post-call interstitial after call teardown has completed and the user has a clear way to continue.
-- Respect frequency caps and all AdMob policies. The placeholders in this project are not live ads.
+## Android build
+The GitHub Actions workflow `.github/workflows/android-build.yml` builds a release APK when manually dispatched. It uses Flutter 3.32.8 and Java 17.
 
-## Calling setup
-`flutter_webrtc` is included, but live calling requires signaling plus STUN/TURN servers.
-A production service should handle invitation, ringing, accept/reject, network changes,
-permissions, call teardown, and push notifications. The `CallService` intentionally throws
-UnimplementedError until that backend exists.
+## Calling / TURN
+WebRTC uses Google's public STUN server by default. Reliable calling across restrictive mobile networks requires a TURN service. Supply TURN values securely at build time; do not commit credentials:
 
-## Termux / Android phone note
-You can use Termux to inspect and edit the source code, but building Flutter apps directly
-inside Termux on an Android phone is not an officially supported workflow and may fail.
-Use a supported computer or a trusted cloud build service for APK/AAB builds.
-iOS builds require macOS with Xcode; Termux on Android cannot produce an iPhone app.
+```bash
+flutter build apk --release \
+  --dart-define=TURN_URLS=turn:YOUR_TURN_HOST:3478,turns:YOUR_TURN_HOST:5349 \
+  --dart-define=TURN_USERNAME=YOUR_USERNAME \
+  --dart-define=TURN_CREDENTIAL=YOUR_SECRET
+```
 
-## Security
-The included Firestore and Storage rules deny all access by default. This is intentional.
-Do not publish with open database rules. Add user authentication, chat membership checks,
-file ownership checks, moderation, reporting, blocking and abuse protections before launch.
+Without valid TURN configuration, some peer-to-peer calls may fail on restrictive NAT/firewall networks. The project does not include a TURN provider or credentials.
 
-See `docs/PROJECT_STATUS.md` for a precise list of included and unfinished work.
+## Verification
+Automated Flutter analysis and Firestore emulator tests are useful checks, but they do not replace testing on two physical Android devices. Verify anonymous sign-in, user search, private/group message send and receive, message actions, notification toggle, incoming-call overlay, audio/video call setup, and ads on devices before release.
+
+## Privacy / security
+Do not commit signing keys, service-account credentials, TURN secrets or private tokens. Review Firebase rules and notification worker access before production release.
