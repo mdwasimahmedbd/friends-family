@@ -87,6 +87,15 @@ class _ChatsScreenState extends State<ChatsScreen> {
           ),
         ),
       );
+
+      if (!mounted) return;
+      setState(() {
+        _searchController.clear();
+        _results = [];
+        _searched = false;
+        _loading = false;
+        _error = null;
+      });
     } catch (e) {
       if (!mounted) return;
 
@@ -126,14 +135,36 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
     if (otherUid.isEmpty) return null;
 
-    final document = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(otherUid)
-        .get();
+    AppUser fallbackUser() => AppUser(
+          uid: otherUid,
+          username: '',
+          displayName: 'Friend',
+        );
 
-    if (!document.exists || document.data() == null) return null;
+    try {
+      final document = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(otherUid)
+          .get();
 
-    return AppUser.fromMap(document.data()!);
+      if (!document.exists || document.data() == null) {
+        return fallbackUser();
+      }
+
+      final user = AppUser.fromMap(document.data()!);
+      return user.uid.isEmpty
+          ? AppUser(
+              uid: otherUid,
+              username: user.username,
+              displayName: user.displayName,
+              photoUrl: user.photoUrl,
+              homeNote: user.homeNote,
+              notificationsEnabled: user.notificationsEnabled,
+            )
+          : user;
+    } catch (_) {
+      return fallbackUser();
+    }
   }
 
   Widget _buildChatItem(
