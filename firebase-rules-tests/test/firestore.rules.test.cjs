@@ -70,3 +70,44 @@ test('reaction can only be written under the caller UID', async () => {
   const other = doc(member, 'chats', chatId, 'messages', messageId, 'reactions', 'user-a');
   await assertFails(setDoc(other, { uid: 'user-a', emoji: '❤️', updatedAt: now }));
 });
+
+
+test('sendText transaction is allowed for private and group chats', async () => {
+  const groupChatId = 'group-a-b';
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'chats', groupChatId), {
+      type: 'group',
+      name: 'Test group',
+      description: '',
+      ownerId: 'user-a',
+      adminIds: ['user-a'],
+      memberIds: ['user-a', 'user-b'],
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
+  const db = env.authenticatedContext('user-a').firestore();
+  for (const id of [chatId, groupChatId]) {
+    await db.runTransaction(async (transaction) => {
+      const parent = doc(db, 'chats', id);
+      const snapshot = await transaction.get(parent);
+      if (!snapshot.exists()) throw new Error('Missing test chat');
+      const message = doc(db, 'chats', id, 'messages', 'sent-' + id);
+      transaction.set(message, {
+        senderId: 'user-a',
+        type: 'text',
+        text: 'transaction test',
+        createdAt: now,
+        deliveredTo: ['user-a'],
+        readBy: ['user-a'],
+      });
+      transaction.update(parent, {
+        lastMessage: 'transaction test',
+        lastMessageAt: now,
+        lastSenderId: 'user-a',
+        updatedAt: now,
+      });
+    });
+  }
+});
