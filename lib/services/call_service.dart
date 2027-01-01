@@ -42,10 +42,37 @@ class CallService {
     String id, {
     required bool isCaller,
   }) async {
+    // TURN credentials are supplied at build time, never hard-coded.
+    // Example:
+    // --dart-define=TURN_URLS=turn:turn.example.com:3478,turns:turn.example.com:5349
+    // --dart-define=TURN_USERNAME=...
+    // --dart-define=TURN_CREDENTIAL=...
+    const turnUrlsValue = String.fromEnvironment('TURN_URLS');
+    const turnUsername = String.fromEnvironment('TURN_USERNAME');
+    const turnCredential = String.fromEnvironment('TURN_CREDENTIAL');
+
+    final iceServers = <Map<String, dynamic>>[
+      {'urls': 'stun:stun.l.google.com:19302'},
+    ];
+
+    final turnUrls = turnUrlsValue
+        .split(',')
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList();
+
+    if (turnUrls.isNotEmpty &&
+        turnUsername.isNotEmpty &&
+        turnCredential.isNotEmpty) {
+      iceServers.add({
+        'urls': turnUrls,
+        'username': turnUsername,
+        'credential': turnCredential,
+      });
+    }
+
     final configuration = <String, dynamic>{
-      'iceServers': [
-        {'urls': 'stun:stun.l.google.com:19302'},
-      ],
+      'iceServers': iceServers,
     };
 
     final peer = await createPeerConnection(configuration);
