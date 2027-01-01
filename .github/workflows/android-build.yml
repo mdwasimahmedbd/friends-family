@@ -2,6 +2,9 @@ name: Build Friends Family APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - rebuild/android-complete-2027
 
 permissions:
   contents: read
