@@ -1,4 +1,4 @@
-name: Validate private chat changes
+name: Validate private chat and Firestore rules
 
 on:
   push:
@@ -6,6 +6,9 @@ on:
       - feat/private-chat-tools-12
     paths:
       - 'lib/**'
+      - 'firebase/**'
+      - 'firebase-rules-tests/**'
+      - 'firebase.json'
       - 'pubspec.yaml'
       - '.github/workflows/private-chat-validation.yml'
   workflow_dispatch:
@@ -26,7 +29,29 @@ jobs:
           flutter-version: '3.32.8'
           channel: stable
           cache: true
-      - name: Install dependencies
+      - name: Install Flutter dependencies
         run: flutter pub get
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos
+
+  firestore-rules:
+    name: Firestore emulator rules tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Setup Java for Firestore emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install rules test dependencies
+        working-directory: firebase-rules-tests
+        run: npm install --no-audit --no-fund
+      - name: Run Firestore emulator tests
+        working-directory: firebase-rules-tests
+        run: npm run test:rules
