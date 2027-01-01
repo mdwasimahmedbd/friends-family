@@ -20,8 +20,8 @@ class _HomeScreenState extends State<HomeScreen> {
   static const String defaultNote =
       'প্রতিটি সম্পর্কের আছে আলাদা গল্প ✨\nসেই গল্পগুলোকে বাঁচিয়ে রাখুন প্রতিদিন।';
 
-  Future<void> _editNote() async {
-    final controller = TextEditingController(text: defaultNote);
+  Future<void> _editNote(String currentNote) async {
+    final controller = TextEditingController(text: currentNote);
 
     final note = await showDialog<String>(
       context: context,
@@ -180,9 +180,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              if (!hasSavedNote)
-                InkWell(
-                  onTap: _editNote,
+              InkWell(
+                  onTap: () => _editNote(
+                    hasSavedNote ? savedNote : defaultNote,
+                  ),
                   borderRadius: BorderRadius.circular(20),
                   child: const Padding(
                     padding: EdgeInsets.all(7),
@@ -192,7 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: brand,
                     ),
                   ),
-                ),
+              ),
             ],
           ),
         ],
