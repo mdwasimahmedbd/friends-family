@@ -33,6 +33,31 @@ jobs:
       - name: Create Android project
         run: flutter create --platforms=android .
 
+      - name: Configure AdMob App ID
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("AndroidManifest.xml has no application element")
+          key = "com.google.android.gms.ads.APPLICATION_ID"
+          meta = next((item for item in application.findall("meta-data")
+                       if item.get(android + "name") == key), None)
+          if meta is None:
+              meta = ET.SubElement(application, "meta-data")
+          meta.set(android + "name", key)
+          meta.set(android + "value", "ca-app-pub-3685569135745171~2185195966")
+          ET.indent(tree, space="    ")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print("AdMob App ID configured in AndroidManifest.xml")
+          PY
+
       - name: Get dependencies
         run: flutter pub get
 

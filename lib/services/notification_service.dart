@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -57,15 +59,6 @@ class NotificationService {
   int? _registrationFutureGeneration;
   Future<bool>? _registrationFuture;
 
-  DocumentReference<Map<String, dynamic>> _tokenRef(String token) {
-    final uid = FirebaseAuth.instance.currentUser!.uid;
-    return _db
-        .collection('users')
-        .doc(uid)
-        .collection('deviceTokens')
-        .doc(token);
-  }
-
   Future<void> _initializeLocalNotifications() async {
     if (_localInitialized) return;
 
@@ -74,7 +67,7 @@ class NotificationService {
     );
 
     await _local.initialize(
-      settings,
+      settings: settings,
       onDidReceiveNotificationResponse: (response) {
         final payload = response.payload;
         if (payload == null || payload.isEmpty) return;
@@ -296,7 +289,7 @@ class NotificationService {
 
     _tokenSubscription = _messaging.onTokenRefresh.listen((newToken) {
       _saveToken(newToken, generation: generation).catchError((error) {
-        print('Could not save refreshed FCM token: $error');
+        debugPrint('Could not save refreshed FCM token: $error');
       });
     });
 
@@ -332,10 +325,10 @@ class NotificationService {
     );
 
     await _local.show(
-      message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch,
-      notification.title,
-      notification.body,
-      details,
+      id: message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch,
+      title: notification.title,
+      body: notification.body,
+      notificationDetails: details,
       payload: jsonEncode(message.data),
     );
   }
@@ -367,11 +360,11 @@ class NotificationService {
           .timeout(const Duration(seconds: 12));
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        print('Notification Worker returned: ${response.statusCode}');
+        debugPrint('Notification Worker returned: ${response.statusCode}');
       }
     } catch (e) {
       // Notification delivery must never interrupt messaging or calling.
-      print('Notification Worker request failed: $e');
+      debugPrint('Notification Worker request failed: $e');
     }
   }
 
@@ -403,7 +396,7 @@ class NotificationService {
       try {
         await _messaging.setAutoInitEnabled(false);
       } catch (e) {
-        print('Could not disable FCM auto-init: $e');
+        debugPrint('Could not disable FCM auto-init: $e');
       }
 
       final pendingRegistration = _registrationFuture;
@@ -421,7 +414,7 @@ class NotificationService {
       try {
         await opened?.cancel();
       } catch (e) {
-        print('Could not cancel notification tap listener: $e');
+        debugPrint('Could not cancel notification tap listener: $e');
       }
 
       final tokenListener = _tokenSubscription;
@@ -429,7 +422,7 @@ class NotificationService {
       try {
         await tokenListener?.cancel();
       } catch (e) {
-        print('Could not cancel token listener: $e');
+        debugPrint('Could not cancel token listener: $e');
       }
 
       final messageListener = _messageSubscription;
@@ -437,13 +430,13 @@ class NotificationService {
       try {
         await messageListener?.cancel();
       } catch (e) {
-        print('Could not cancel message listener: $e');
+        debugPrint('Could not cancel message listener: $e');
       }
 
       try {
         await _local.cancelAll();
       } catch (e) {
-        print('Could not cancel local notifications: $e');
+        debugPrint('Could not cancel local notifications: $e');
       }
 
       try {
@@ -462,13 +455,13 @@ class NotificationService {
           }
         }
       } catch (e) {
-        print('Could not delete Firestore device token: $e');
+        debugPrint('Could not delete Firestore device token: $e');
       }
 
       try {
         await _messaging.deleteToken();
       } catch (e) {
-        print('Could not delete FCM token: $e');
+        debugPrint('Could not delete FCM token: $e');
       }
 
       _listenersRegistered = false;

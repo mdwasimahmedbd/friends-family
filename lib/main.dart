@@ -35,7 +35,9 @@ Future<void> _openNotification(Map<String, dynamic> data) async {
       if (!snapshot.exists ||
           call == null ||
           call['calleeId'] != uid ||
-          call['status'] != 'ringing') return;
+          call['status'] != 'ringing') {
+        return;
+      }
 
       final callerId = call['callerId']?.toString() ?? '';
       final profile = await FirebaseFirestore.instance

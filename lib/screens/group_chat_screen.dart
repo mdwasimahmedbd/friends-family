@@ -79,36 +79,6 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     return 'Unknown member';
   }
 
-  void _showGroupInfo(Map<String, dynamic> data) {
-    final name = data['name']?.toString() ?? 'Group';
-    final description = data['description']?.toString() ?? '';
-    final members = data['memberIds'] is List
-        ? (data['memberIds'] as List).length
-        : 0;
-
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(name),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (description.isNotEmpty) Text(description),
-            if (description.isNotEmpty) const SizedBox(height: 12),
-            Text('Members: $members'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _messageBubble(
     Map<String, dynamic> data,
   ) {

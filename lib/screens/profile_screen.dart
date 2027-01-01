@@ -152,7 +152,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const Text(
                   'Share this ID so others can find you.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
                 ),
               ],
             ),

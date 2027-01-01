@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../services/ad_service.dart';
@@ -23,6 +24,7 @@ class _AdBannerState extends State<AdBanner> {
       size: AdSize.banner,
       listener: BannerAdListener(
         onAdLoaded: (ad) {
+          debugPrint('Banner ad loaded successfully.');
           if (!mounted) {
             ad.dispose();
             return;
@@ -30,6 +32,7 @@ class _AdBannerState extends State<AdBanner> {
           setState(() => _loaded = true);
         },
         onAdFailedToLoad: (ad, error) {
+          debugPrint('Banner ad failed: code=${error.code}, domain=${error.domain}, message=${error.message}');
           ad.dispose();
           if (mounted) setState(() => _banner = null);
         },
