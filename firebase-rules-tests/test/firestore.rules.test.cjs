@@ -92,7 +92,7 @@ test('sendText transaction is allowed for private and group chats', async () => 
     await db.runTransaction(async (transaction) => {
       const parent = doc(db, 'chats', id);
       const snapshot = await transaction.get(parent);
-      if (!snapshot.exists()) throw new Error('Missing test chat');
+      if (!snapshot.exists) throw new Error('Missing test chat');
       const message = doc(db, 'chats', id, 'messages', 'sent-' + id);
       transaction.set(message, {
         senderId: 'user-a',
