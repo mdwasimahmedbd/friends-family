@@ -58,6 +58,101 @@ jobs:
           print("AdMob App ID configured in AndroidManifest.xml")
           PY
 
+      - name: Register Android native ad factory
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/example/friends_family
+          cat > android/app/src/main/kotlin/com/example/friends_family/MainActivity.kt <<'EOF'
+          package com.example.friends_family
+
+          import android.content.Context
+          import android.graphics.Color
+          import android.view.Gravity
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
+          import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin.NativeAdFactory
+          import com.google.android.gms.ads.nativead.NativeAd
+          import com.google.android.gms.ads.nativead.NativeAdView
+
+          class MainActivity : FlutterActivity() {
+              private var chatListFactory: ChatListNativeAdFactory? = null
+
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  chatListFactory = ChatListNativeAdFactory(this)
+                  GoogleMobileAdsPlugin.registerNativeAdFactory(
+                      flutterEngine,
+                      "chatList",
+                      chatListFactory!!
+                  )
+              }
+
+              override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+                  GoogleMobileAdsPlugin.unregisterNativeAdFactory(flutterEngine, "chatList")
+                  chatListFactory = null
+                  super.cleanUpFlutterEngine(flutterEngine)
+              }
+          }
+
+          private class ChatListNativeAdFactory(
+              private val context: Context
+          ) : NativeAdFactory {
+              override fun createNativeAd(
+                  nativeAd: NativeAd,
+                  customOptions: Map<String, Any>?
+              ): NativeAdView {
+                  val adView = NativeAdView(context)
+                  val container = LinearLayout(context).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(12, 10, 12, 10)
+                      setBackgroundColor(Color.WHITE)
+                  }
+
+                  val label = TextView(context).apply {
+                      text = "Sponsored"
+                      textSize = 10f
+                      setTextColor(Color.DKGRAY)
+                  }
+                  val headline = TextView(context).apply {
+                      textSize = 16f
+                      setTextColor(Color.BLACK)
+                      setPadding(0, 5, 0, 4)
+                  }
+                  val body = TextView(context).apply {
+                      textSize = 13f
+                      setTextColor(Color.DKGRAY)
+                      setPadding(0, 2, 0, 6)
+                  }
+                  val action = TextView(context).apply {
+                      textSize = 13f
+                      setTextColor(Color.WHITE)
+                      setBackgroundColor(Color.rgb(103, 87, 232))
+                      setPadding(14, 8, 14, 8)
+                      gravity = Gravity.CENTER
+                  }
+
+                  container.addView(label)
+                  container.addView(headline)
+                  container.addView(body)
+                  container.addView(action)
+                  adView.addView(container)
+
+                  adView.headlineView = headline
+                  adView.bodyView = body
+                  adView.callToActionView = action
+                  headline.text = nativeAd.headline
+                  body.text = nativeAd.body ?: ""
+                  body.visibility = if (nativeAd.body.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
+                  action.text = nativeAd.callToAction ?: "Learn more"
+                  action.visibility = if (nativeAd.callToAction.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
+                  adView.setNativeAd(nativeAd)
+                  return adView
+              }
+          }
+          EOF
+
       - name: Get dependencies
         run: flutter pub get
 
