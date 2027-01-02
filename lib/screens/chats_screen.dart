@@ -227,6 +227,80 @@ class _ChatsScreenState extends State<ChatsScreen> {
     );
   }
 
+  Widget _buildChatItem(
+    QueryDocumentSnapshot<Map<String, dynamic>> chat,
+  ) {
+    final data = chat.data();
+    final type = data['type']?.toString() ?? 'private';
+    final lastMessage = data['lastMessage'] as String? ??
+        'Start a conversation';
+
+    if (type == 'group') {
+      final members = data['memberIds'] as List<dynamic>? ?? [];
+      final groupName = data['name']?.toString() ?? 'Group';
+
+      return ListTile(
+        leading: const CircleAvatar(
+          backgroundColor: Color(0xFFE8E3FF),
+          child: Icon(Icons.groups, color: brand),
+        ),
+        title: Text(
+          groupName,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          '${members.length} members • $lastMessage',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _openGroup(chat.id),
+      );
+    }
+
+    final members = data['memberIds'] as List<dynamic>? ?? [];
+
+    return FutureBuilder<AppUser?>(
+      future: _getOtherUser(members),
+      builder: (context, userSnapshot) {
+        final user = userSnapshot.data;
+
+        if (userSnapshot.connectionState == ConnectionState.waiting) {
+          return const ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Color(0xFFE8E3FF),
+              child: Icon(Icons.person, color: brand),
+            ),
+            title: Text('Loading conversation...'),
+          );
+        }
+
+        if (user == null) return const SizedBox.shrink();
+
+        return ListTile(
+          leading: const CircleAvatar(
+            backgroundColor: Color(0xFFE8E3FF),
+            child: Icon(Icons.person, color: brand),
+          ),
+          title: Text(
+            user.displayName,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text(
+            lastMessage,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _openChat(user),
+        );
+      },
+    );
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -340,8 +414,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
                         );
                       }
 
-                      final privateChats =
-                          [...(indexSnapshot.data?.docs ?? [])];
+                      final List<QueryDocumentSnapshot<Map<String, dynamic>>> privateChats =
+                          indexSnapshot.data?.docs.toList() ?? [];
                       final groupChats = (chatSnapshot.data?.docs ?? [])
                           .where((chat) =>
                               chat.data()['type'] == 'group')
