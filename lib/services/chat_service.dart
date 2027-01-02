@@ -348,6 +348,15 @@ class ChatService {
         .snapshots();
   }
 
+  Stream<QuerySnapshot<Map<String, dynamic>>> myPrivateChatIndex() {
+    return _db
+        .collection('users')
+        .doc(currentUid)
+        .collection('chatIndex')
+        .orderBy('updatedAt', descending: true)
+        .snapshots();
+  }
+
   Stream<QuerySnapshot<Map<String, dynamic>>> messages(String chatId) {
     return _db
         .collection('chats')
@@ -402,6 +411,31 @@ class ChatService {
         'lastSenderId': currentUid,
         'updatedAt': now,
       });
+
+      // Keep a private conversation entry for both participants.
+      if (data['type'] == 'private' && members.length == 2) {
+        for (final participantUid in members) {
+          final otherUid = participantUid == currentUid
+              ? members.firstWhere((uid) => uid != currentUid)
+              : currentUid;
+
+          final indexRef = _db
+              .collection('users')
+              .doc(participantUid)
+              .collection('chatIndex')
+              .doc(chatId);
+
+          transaction.set(indexRef, {
+            'chatId': chatId,
+            'type': 'private',
+            'otherUid': otherUid,
+            'lastMessage': clean,
+            'lastMessageAt': now,
+            'updatedAt': now,
+          }, SetOptions(merge: true));
+        }
+      }
+
     });
 
     await NotificationService.instance.notifyMessage(

@@ -84,6 +84,44 @@ service cloud.firestore {
         allow read, create, update, delete:
           if signedIn() && request.auth.uid == userId;
       }
+
+      match /chatIndex/{chatId} {
+        allow read: if signedIn() && request.auth.uid == userId;
+
+        allow create, update: if signedIn()
+          && exists(/databases/$(database)/documents/chats/$(chatId))
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.type
+            == 'private'
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds
+            is list
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds.size()
+            == 2
+          && request.auth.uid in
+            get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds
+          && userId in
+            get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds
+          && request.resource.data.keys().hasAll([
+            'chatId', 'type', 'otherUid', 'lastMessage',
+            'lastMessageAt', 'updatedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'chatId', 'type', 'otherUid', 'lastMessage',
+            'lastMessageAt', 'updatedAt'
+          ])
+          && request.resource.data.chatId == chatId
+          && request.resource.data.type == 'private'
+          && request.resource.data.otherUid is string
+          && request.resource.data.otherUid in
+            get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds
+          && request.resource.data.otherUid != userId
+          && request.resource.data.lastMessage is string
+          && request.resource.data.lastMessage.size() <= 4000
+          && request.resource.data.lastMessageAt is timestamp
+          && request.resource.data.updatedAt is timestamp;
+
+        allow delete: if signedIn() && request.auth.uid == userId;
+      }
+
     }
 
     match /chats/{chatId} {

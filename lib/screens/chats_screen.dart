@@ -167,46 +167,20 @@ class _ChatsScreenState extends State<ChatsScreen> {
     }
   }
 
-  Widget _buildChatItem(
-    QueryDocumentSnapshot<Map<String, dynamic>> chat,
+  Widget _buildIndexedPrivateChatItem(
+    QueryDocumentSnapshot<Map<String, dynamic>> entry,
   ) {
-    final data = chat.data();
-    final type = data['type']?.toString() ?? 'private';
+    final data = entry.data();
+    final otherUid = data['otherUid'] as String? ?? '';
     final lastMessage = data['lastMessage'] as String? ??
         'Start a conversation';
 
-    if (type == 'group') {
-      final members = data['memberIds'] as List<dynamic>? ?? [];
-      final groupName = data['name']?.toString() ?? 'Group';
-
-      return ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: Color(0xFFE8E3FF),
-          child: Icon(Icons.groups, color: brand),
-        ),
-        title: Text(
-          groupName,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(
-          '${members.length} members • $lastMessage',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => _openGroup(chat.id),
-      );
-    }
-
-    final members = data['memberIds'] as List<dynamic>? ?? [];
+    if (otherUid.isEmpty) return const SizedBox.shrink();
 
     return FutureBuilder<AppUser?>(
-      future: _getOtherUser(members),
+      future: _getOtherUser([otherUid]),
       builder: (context, userSnapshot) {
         final user = userSnapshot.data;
-
         if (userSnapshot.connectionState == ConnectionState.waiting) {
           return const ListTile(
             leading: CircleAvatar(
@@ -216,7 +190,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
             title: Text('Loading conversation...'),
           );
         }
-
         if (user == null) return const SizedBox.shrink();
 
         return ListTile(
@@ -227,6 +200,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
           title: Text(
             user.displayName,
             style: const TextStyle(fontWeight: FontWeight.bold),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           isThreeLine: true,
           subtitle: Column(
@@ -333,76 +308,104 @@ class _ChatsScreenState extends State<ChatsScreen> {
             Expanded(
               child: StreamBuilder<
                   QuerySnapshot<Map<String, dynamic>>>(
-                stream: _chatService.myChats(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
+                stream: _chatService.myPrivateChatIndex(),
+                builder: (context, indexSnapshot) {
+                  if (indexSnapshot.hasError) {
                     return const Center(
                       child: Text('Could not load your chats.'),
                     );
                   }
 
-                  if (snapshot.connectionState == ConnectionState.waiting) {
+                  if (indexSnapshot.connectionState ==
+                      ConnectionState.waiting) {
                     return const Center(
                       child: CircularProgressIndicator(),
                     );
                   }
 
-                  final chats = [...(snapshot.data?.docs ?? [])];
-                  chats.sort((a, b) {
-                    final aTime = (a.data()['updatedAt'] as Timestamp?)
-                            ?.millisecondsSinceEpoch ??
-                        0;
-                    final bTime = (b.data()['updatedAt'] as Timestamp?)
-                            ?.millisecondsSinceEpoch ??
-                        0;
-                    return bTime.compareTo(aTime);
-                  });
-
-                  if (chats.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.chat_bubble_outline,
-                              size: 48,
-                              color: brand,
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'No conversations yet.',
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Search for someone or create a group.',
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-                            FilledButton.icon(
-                              onPressed: _createGroup,
-                              icon: const Icon(Icons.group_add),
-                              label: const Text('Create Group'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: brand,
-                                foregroundColor: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-
-                  return ListView.builder(
-                    itemCount: chats.length + 1,
-                    itemBuilder: (context, index) {
-                      if (index == 0) {
-                        return const NativeChatAd();
+                  return StreamBuilder<
+                      QuerySnapshot<Map<String, dynamic>>>(
+                    stream: _chatService.myChats(),
+                    builder: (context, chatSnapshot) {
+                      if (chatSnapshot.hasError) {
+                        return const Center(
+                          child: Text('Could not load your chats.'),
+                        );
                       }
-                      return _buildChatItem(chats[index - 1]);
+
+                      if (chatSnapshot.connectionState ==
+                          ConnectionState.waiting) {
+                        return const Center(
+                          child: CircularProgressIndicator(),
+                        );
+                      }
+
+                      final privateChats =
+                          [...(indexSnapshot.data?.docs ?? [])];
+                      final groupChats = (chatSnapshot.data?.docs ?? [])
+                          .where((chat) =>
+                              chat.data()['type'] == 'group')
+                          .toList();
+
+                      privateChats.sort((a, b) {
+                        final aTime =
+                            (a.data()['updatedAt'] as Timestamp?)
+                                    ?.millisecondsSinceEpoch ??
+                                0;
+                        final bTime =
+                            (b.data()['updatedAt'] as Timestamp?)
+                                    ?.millisecondsSinceEpoch ??
+                                0;
+                        return bTime.compareTo(aTime);
+                      });
+
+                      if (privateChats.isEmpty && groupChats.isEmpty) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.chat_bubble_outline,
+                                  size: 48,
+                                  color: brand,
+                                ),
+                                const SizedBox(height: 12),
+                                const Text(
+                                  'No conversations yet.',
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'Search for someone or create a group.',
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 16),
+                                FilledButton.icon(
+                                  onPressed: _createGroup,
+                                  icon: const Icon(Icons.group_add),
+                                  label: const Text('Create Group'),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: brand,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      return ListView(
+                        children: [
+                          const NativeChatAd(),
+                          ...privateChats.map(
+                            _buildIndexedPrivateChatItem,
+                          ),
+                          ...groupChats.map(_buildChatItem),
+                        ],
+                      );
                     },
                   );
                 },
